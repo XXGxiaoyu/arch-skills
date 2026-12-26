@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  validate:
+    name: Validate Skills & Governance
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate skills, links, independence, license & secrets
+        run: python3 scripts/validate_skills.py
+
+      - name: Smoke test install.sh (global & project targets)
+        run: |
+          TMP_HOME="$(mktemp -d)"
+          TMP_PROJ="$(mktemp -d)"
+          chmod +x install.sh
+          HOME="$TMP_HOME" ./install.sh --all --target global
+          test -f "$TMP_HOME/.agents/skills/project-blueprint/SKILL.md"
+          test -f "$TMP_HOME/.agents/skills/motion-experience-architecture/SKILL.md"
+          test -f "$TMP_HOME/.agents/skills/oss-launch-architecture/SKILL.md"
+          ./install.sh --skill oss-launch-architecture --target project --dir "$TMP_PROJ"
+          test -f "$TMP_PROJ/.agents/skills/oss-launch-architecture/SKILL.md"
+          rm -rf "$TMP_HOME" "$TMP_PROJ"
+
+      - name: Check PR commits for disallowed AI/Agent Co-authored-by trailers
+        if: github.event_name == 'pull_request'
+        run: |
+          TRAILER_RE='^co-authored-by:.*(anthropic|claude|openai|chatgpt|gemini|copilot|cursor|deepseek|antigravity|noreply@.*bot|\[bot\]|agent)'
+          BASE_SHA="${{ github.event.pull_request.base.sha }}"
+          HEAD_SHA="${{ github.event.pull_request.head.sha }}"
+          BAD=0
+          for sha in $(git rev-list "${BASE_SHA}..${HEAD_SHA}"); do
+            if git log -1 --format=%B "$sha" | grep -iEq "$TRAILER_RE"; then
+              echo "::error::Commit $sha contains a disallowed AI/Agent Co-authored-by trailer."
+              BAD=1
+            fi
+          done
+          if [ "$BAD" -ne 0 ]; then
+            exit 1
+          fi
+
+  windows-installer:
+    name: Smoke Test install.ps1 (Windows)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Parse & smoke test install.ps1
+        shell: pwsh
+        run: |
+          $errors = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile("$PWD\install.ps1", [ref]$null, [ref]$errors)
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error $_.Message }
+            exit 1
+          }
+          $tmpProj = Join-Path $env:TEMP ("arch-skills-ci-" + [guid]::NewGuid().ToString("N"))
+          New-Item -ItemType Directory -Force -Path $tmpProj | Out-Null
+          try {
+            & "$PWD\install.ps1" -All -Target project -Dir $tmpProj
+            foreach ($s in @("project-blueprint", "motion-experience-architecture", "oss-launch-architecture")) {
+              if (-not (Test-Path (Join-Path $tmpProj ".agents\skills\$s\SKILL.md"))) {
+                throw "Missing installed skill: $s"
+              }
+            }
+          } finally {
+            Remove-Item -Recurse -Force $tmpProj -ErrorAction SilentlyContinue
+          }

@@ -1,0 +1,39 @@
+name: Bug Report
+description: Report a broken link, validator error, installer failure, or misleading instruction.
+labels: ["bug"]
+body:
+  - type: input
+    id: component
+    attributes:
+      label: Affected Skill or Script
+      placeholder: e.g. project-blueprint, install.ps1, scripts/validate_skills.py
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: e.g. macOS 15 / Windows 11 PowerShell 7 / Ubuntu 24.04, Python 3.12
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction Steps
+      description: Provide minimal steps and expected vs actual behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Redacted Output / Error Summary
+      description: Remove any tokens, usernames, private paths, or internal data before pasting.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Pre-flight
+      options:
+        - label: I searched existing issues to avoid duplicates.
+          required: true
+        - label: I removed all sensitive/private data from the report.
+          required: true

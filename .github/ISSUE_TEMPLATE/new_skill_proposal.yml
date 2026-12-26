@@ -1,0 +1,36 @@
+name: New Skill Proposal
+description: Propose a new standalone, technology-agnostic skill for arch-skills.
+labels: ["enhancement", "proposal"]
+body:
+  - type: input
+    id: skill_name
+    attributes:
+      label: Proposed Skill Name (lowercase-hyphenated)
+      placeholder: e.g. api-contract-design
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem & Reusable Value
+      description: What recurring engineering problem does this skill solve? Why does it deserve a standalone skill?
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope, Boundaries & Progressive Structure
+      description: Outline the SKILL.md routing modes, references/, resources/, and explicit non-goals.
+    validations:
+      required: true
+  - type: checkboxes
+    id: principles
+    attributes:
+      label: Architecture Fit
+      options:
+        - label: The skill is standalone and does not require installing another skill in this repo.
+          required: true
+        - label: The skill avoids unnecessary framework/vendor lock-in.
+          required: true
+        - label: I understand accepted contributions are licensed under MITNC-1.0.
+          required: true
